@@ -45,6 +45,11 @@ const browser = await puppeteer.launch({
   headless: 'shell',
   args: ['--no-sandbox'],
 })
+// The camera is denied for the whole run. That exercises the permission-denied
+// path and the manual fallback, and makes sure a test never opens a real
+// webcam on whoever's machine this runs on.
+await browser.defaultBrowserContext().overridePermissions(new URL(URL_UNDER_TEST).origin, [])
+
 const page = await browser.newPage()
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
 
@@ -279,6 +284,61 @@ try {
   if (!/stored only on this device/i.test(await text())) throw new Error('storage note missing')
   step('settings shows the targets and what happens to the data')
   await shot('settings')
+
+  // --- Scanning: an unknown code, then the same code again ---
+  await clickText('a', 'Scan')
+  await wait(1200)
+  body = await text()
+  if (!body.includes('cannot use the camera')) {
+    throw new Error(`denied camera not reported. Saw: ${body.slice(0, 300)}`)
+  }
+  step('a refused camera says so, and offers to type the barcode')
+  await shot('scan-no-camera')
+
+  await clickText('button', 'Type barcode')
+  await wait(400)
+  await fill('Enter a barcode', '4006381333931')
+  await clickText('button', 'Look up')
+  await wait(700)
+  body = await text()
+  if (!body.includes('New food')) throw new Error(`unknown barcode did not open the form. Saw: ${body.slice(0, 300)}`)
+  const prefilled = await page.evaluate(() => {
+    const label = [...document.querySelectorAll('label')]
+      .find((node) => (node.textContent || '').trim() === 'Barcode (optional)')
+    const id = label?.getAttribute('for')
+    return id ? (document.getElementById(id)?.value ?? '') : ''
+  })
+  if (prefilled !== '4006381333931') throw new Error(`barcode not prefilled, got "${prefilled}"`)
+  step('an unknown barcode opens the form with the code filled in')
+
+  await fill('Name', 'Hazelnut spread')
+  await fill('kcal', '539')
+  await fill('Protein', '6,3')
+  await fill('Carbs', '57,5')
+  await fill('Fat', '30,9')
+  await clickText('.sheet button', 'Save')
+  await wait(800)
+  body = await text()
+  if (!body.includes('Hazelnut spread') || !body.includes('Amount')) {
+    throw new Error(`saving did not carry on to the amount. Saw: ${body.slice(0, 400)}`)
+  }
+  step('saving a scanned food carries straight on to the amount')
+  await fill('Amount', '30')
+  await clickText('.sheet button', 'Add to diary')
+  await wait(800)
+
+  await clickText('button', 'Type barcode')
+  await wait(400)
+  await fill('Enter a barcode', '4006381333931')
+  await clickText('button', 'Look up')
+  await wait(700)
+  body = await text()
+  if (body.includes('New food')) throw new Error('the saved barcode was not found the second time')
+  if (!body.includes('Hazelnut spread')) throw new Error(`second scan did not find the food. Saw: ${body.slice(0, 300)}`)
+  step('scanning the same code again finds the saved food')
+  await shot('scan-found')
+  await clickText('.sheet button[aria-label="Close"]', '')
+  await wait(300)
 
   // --- Offline: the whole point of the service worker ---
   await page.goto(URL_UNDER_TEST, { waitUntil: 'networkidle2' })
