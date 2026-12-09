@@ -1,0 +1,4 @@
+# Keep line endings consistent whichever machine the repo is cloned on.
+* text=auto eol=lf
+*.png binary
+*.wasm binary

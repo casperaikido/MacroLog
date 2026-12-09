@@ -1,0 +1,50 @@
+.macro-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+}
+
+.macro-summary__kcal {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-summary--large .macro-summary__kcal {
+  font-size: 32px;
+}
+
+.macro-summary__kcal .faint {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.macro-summary__macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap-sm);
+}
+
+.macro-summary__macro {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-summary__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.minor-nutrients {
+  display: flex;
+  gap: var(--gap-md);
+  color: var(--text-dim);
+  flex-wrap: wrap;
+}
+
+.minor-nutrients .num {
+  color: var(--text);
+}

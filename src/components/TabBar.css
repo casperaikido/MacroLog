@@ -1,0 +1,38 @@
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  /* The bar itself sits above the home indicator, and its background fills
+     the space below it so nothing shows through. */
+  padding: 0 var(--safe-left) var(--safe-bottom) var(--safe-right);
+  background: rgba(11, 11, 12, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+}
+
+.tabbar__tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--tabbar-height);
+  color: var(--text-faint);
+  text-decoration: none;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.tabbar__tab.active {
+  color: var(--text);
+}
+
+.tabbar__tab:active {
+  opacity: 0.6;
+}

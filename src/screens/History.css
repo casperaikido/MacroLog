@@ -1,0 +1,29 @@
+.history__averages {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap-sm);
+}
+
+.history__average {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.history__average-value {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.history__average-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.history__on-target {
+  font-size: 20px;
+  font-weight: 650;
+  white-space: nowrap;
+}

@@ -1,0 +1,484 @@
+/*
+ * MacroLog's whole design system: colours, spacing, and the handful of
+ * component classes the screens share. Dark only.
+ */
+
+:root {
+  /* Surfaces */
+  --bg: #0b0b0c;
+  --card: #161618;
+  --card-raised: #1e1e21;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Text */
+  --text: #f2f2f4;
+  --text-dim: #9b9ba3;
+  --text-faint: #6e6e76;
+
+  /* One colour per macro, used in every chart, ring, bar and label.
+     Checked against a dark surface: each sits inside the dark-mode lightness
+     band, keeps enough separation for deuteranopia and tritanopia, and clears
+     5:1 contrast on --card, so the same colour can carry a small label. */
+  --protein: #3f8fe6;
+  --carbs: #d08c1f;
+  --fat: #e85285;
+  --kcal: #c9c9d1;
+  --fiber: #4faa7c;
+
+  --danger: #ff6b6b;
+  --accent: var(--protein);
+
+  /* Spacing */
+  --gap-xs: 4px;
+  --gap-sm: 8px;
+  --gap: 12px;
+  --gap-md: 16px;
+  --gap-lg: 24px;
+  --gap-xl: 32px;
+
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+
+  /* Nothing may sit closer to an edge than this, notch and home bar included. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --tabbar-height: 56px;
+  --tap: 44px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+body {
+  /* The app owns the viewport; only the scroll area inside it scrolls. */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h1 { font-size: 22px; }
+h2 { font-size: 17px; }
+h3 { font-size: 15px; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Layout ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.screen {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(var(--safe-top) + var(--gap-md)) calc(var(--safe-right) + var(--gap-md))
+    calc(var(--safe-bottom) + var(--tabbar-height) + var(--gap-xl))
+    calc(var(--safe-left) + var(--gap-md));
+}
+
+.screen--flush {
+  padding: 0;
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin-bottom: var(--gap-md);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-md);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.row--between {
+  justify-content: space-between;
+}
+
+.spacer { flex: 1; }
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--gap-md);
+}
+
+.card--tight { padding: var(--gap); }
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: var(--gap);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-sm);
+  min-height: var(--tap);
+  padding: 0 var(--gap-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card-raised);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: opacity 0.12s ease;
+}
+
+.btn:active { opacity: 0.6; }
+
+.btn--primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #06121f;
+  font-weight: 600;
+}
+
+.btn--danger {
+  color: var(--danger);
+  border-color: rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.08);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.btn--block { width: 100%; }
+
+.btn--small {
+  min-height: 36px;
+  padding: 0 var(--gap);
+  font-size: 14px;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 20px;
+}
+
+.icon-btn:active { background: var(--card-raised); }
+
+/* ---------- Forms ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > label {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--gap);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--card-raised);
+  color: var(--text);
+  /* 16px exactly: anything smaller makes iOS zoom the page on focus. */
+  font-size: 16px;
+  font-family: inherit;
+  appearance: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+input::placeholder { color: var(--text-faint); }
+
+.field-hint {
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.field-error { color: var(--danger); }
+.field-warning { color: var(--carbs); }
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+
+.input-suffix {
+  position: relative;
+}
+
+.input-suffix > span {
+  position: absolute;
+  right: var(--gap);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.input-suffix > input { padding-right: 44px; }
+
+/* ---------- Chips ---------- */
+
+.chips {
+  display: flex;
+  gap: var(--gap-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--gap-md);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* ---------- Lists ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: 60px;
+  padding: var(--gap) var(--gap-md);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 100%;
+  text-align: left;
+}
+
+.list-item:active { background: var(--card-raised); }
+
+.list-item__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item__name {
+  font-size: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item__meta {
+  font-size: 13px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item__value {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding: var(--gap-xl) var(--gap-md);
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.empty h3 { margin-bottom: var(--gap-xs); color: var(--text); }
+
+/* ---------- Text helpers ---------- */
+
+.dim { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+.strong { font-weight: 600; }
+.center { text-align: center; }
+.danger { color: var(--danger); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Long lists stay smooth because the browser skips laying out rows that are
+ * off screen. The intrinsic size is the real row height, so the scrollbar and
+ * scroll position stay honest with a thousand foods in the list.
+ */
+.list--long .list-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+
+/*
+ * A row where most of the row is one tap target and a small control sits
+ * beside it: the tap area is a button in its own right, not a button inside
+ * a button.
+ */
+.list-item__tap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.list-item__tap:active { opacity: 0.6; }
+
+/* The live kcal and split beside the target fields in Settings. */
+.target-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-md);
+  padding: var(--gap);
+  background: var(--card-raised);
+  border-radius: var(--radius-sm);
+}
+
+.target-preview__kcal {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.target-preview__kcal .faint { font-size: 13px; font-weight: 400; }
+
+.target-preview__split {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.target-preview__split li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+
+.target-preview__split .num { color: var(--text); }

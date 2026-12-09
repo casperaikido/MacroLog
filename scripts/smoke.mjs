@@ -1,0 +1,320 @@
+/**
+ * An end-to-end smoke test, run against a production build in a real browser.
+ *
+ * It walks the app the way a person would — set targets, add foods, scan-free
+ * logging, build a meal, step back a day, read the history — and finishes by
+ * cutting the network to prove the service worker really does serve the whole
+ * app offline.
+ *
+ *   npm run build
+ *   npm run preview        # in another terminal
+ *   npm run smoke
+ *
+ * Needs a local Chrome. Set CHROME_PATH if it is somewhere unusual, and
+ * SMOKE_URL if the preview is not on its default port.
+ */
+
+import { existsSync, mkdirSync } from 'node:fs'
+import puppeteer from 'puppeteer-core'
+
+const URL_UNDER_TEST = process.env.SMOKE_URL ?? 'http://localhost:4173/MacroLog/'
+const SHOTS = 'screenshots'
+
+const CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].filter(Boolean)
+
+const chrome = CANDIDATES.find((path) => existsSync(path))
+if (!chrome) {
+  console.error('No Chrome found. Set CHROME_PATH to its executable.')
+  process.exit(1)
+}
+
+mkdirSync(SHOTS, { recursive: true })
+
+const problems = []
+const steps = []
+
+const browser = await puppeteer.launch({
+  executablePath: chrome,
+  headless: 'shell',
+  args: ['--no-sandbox'],
+})
+const page = await browser.newPage()
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+
+page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`) })
+page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const shot = async (name) => page.screenshot({ path: `${SHOTS}/${name}.png` })
+const text = () => page.evaluate(() => document.body.innerText)
+const step = (name, detail = '') => {
+  steps.push(`  ok  ${name}${detail ? ` — ${detail}` : ''}`)
+  console.log(`  ok  ${name}${detail ? ` — ${detail}` : ''}`)
+}
+
+/** Clicks the first *visible* element of `selector` whose text matches. */
+const clickText = async (selector, txt, { exact = false, nth = 0 } = {}) => {
+  const handle = await page.evaluateHandle((sel, t, isExact, index) => {
+    const matches = [...document.querySelectorAll(sel)].filter((node) => {
+      const value = (node.textContent || '').trim()
+      if (!(isExact ? value === t : value.includes(t))) return false
+      // Forms carry a visually-hidden submit button for the iOS keyboard;
+      // it is a real button, but 1 px and clipped.
+      const box = node.getBoundingClientRect()
+      return box.width > 8 && box.height > 8
+    })
+    return matches[index] || null
+  }, selector, txt, exact, nth)
+
+  const element = handle.asElement()
+  if (!element) throw new Error(`no visible ${selector} matching "${txt}"`)
+  await element.click()
+  await wait(260)
+}
+
+/** Types into the field whose <label> matches, clearing it first. */
+const fill = async (labelText, value) => {
+  const handle = await page.evaluateHandle((t) => {
+    const label = [...document.querySelectorAll('label')]
+      .find((node) => (node.textContent || '').trim().replace(/\s*\*$/, '') === t)
+    if (!label) return null
+    const id = label.getAttribute('for')
+    return id ? document.getElementById(id) : (label.parentElement?.querySelector('input') ?? null)
+  }, labelText)
+
+  const element = handle.asElement()
+  if (!element) throw new Error(`no field labelled "${labelText}"`)
+  await element.click()
+  await page.keyboard.down('Control')
+  await page.keyboard.press('KeyA')
+  await page.keyboard.up('Control')
+  await page.keyboard.press('Backspace')
+  await element.type(value, { delay: 8 })
+}
+
+try {
+  // --- First launch asks for targets ---
+  await page.goto(URL_UNDER_TEST, { waitUntil: 'networkidle2' })
+  await wait(700)
+  let body = await text()
+  if (!body.includes('Set your daily targets')) {
+    throw new Error(`first launch did not open Settings. Saw: ${body.slice(0, 200)}`)
+  }
+  step('first launch opens Settings')
+
+  // Commas throughout: this is what a Belgian keyboard produces.
+  await fill('Protein (g)', '180')
+  await fill('Carbs (g)', '200')
+  await fill('Fat (g)', '70')
+  await fill('Fiber (g, optional)', '30')
+  await wait(200)
+  body = await text()
+  if (!body.includes('2150')) throw new Error(`live kcal target wrong. Saw: ${body.slice(0, 400)}`)
+  step('targets show their kcal live', '2150 kcal')
+
+  await clickText('button', 'Start tracking')
+  await wait(600)
+  if (!(await text()).includes('Today')) throw new Error('did not land on Today')
+  step('saving targets goes to Today')
+  await shot('today-empty')
+
+  // --- Two foods, one with kcal left for the app to work out ---
+  await clickText('a', 'Foods')
+  await wait(400)
+  await clickText('button', 'Add food')
+  await wait(400)
+  await fill('Name', 'Chicken breast')
+  await fill('Brand (optional)', 'Delhaize')
+  await fill('Barcode (optional)', '5410228142128')
+  await fill('kcal', '165')
+  await fill('Protein', '31')
+  await fill('Carbs', '0')
+  await fill('Fat', '3,6')
+  await clickText('.sheet button', 'Save')
+  await wait(600)
+
+  await clickText('button', 'Add food')
+  await wait(400)
+  await fill('Name', 'Oats')
+  await fill('Brand (optional)', 'Quaker')
+  await fill('Protein', '13,2')
+  await fill('Carbs', '67,7')
+  await fill('Fat', '6,5')
+  await fill('Fiber', '10,1')
+  await wait(200)
+  body = await text()
+  if (!body.includes('Calculated from the macros')) throw new Error('kcal was not calculated')
+  step('kcal is calculated when the field is left empty')
+  await clickText('.sheet button', 'Save')
+  await wait(600)
+
+  body = await text()
+  if (!body.includes('Chicken breast') || !body.includes('Oats')) throw new Error('foods not listed')
+  step('foods save and list, commas accepted as decimals')
+  await shot('foods')
+
+  // --- Log one of them ---
+  await clickText('button', 'Chicken breast')
+  await wait(400)
+  await clickText('.sheet button', 'Add food')
+  await wait(400)
+  await fill('Amount', '173')
+  await wait(250)
+  body = await text()
+  if (!body.includes('285')) throw new Error(`grams sheet maths wrong. Saw: ${body.slice(0, 400)}`)
+  step('the amount sheet works the macros out live', '173 g = 285 kcal')
+  await clickText('.sheet button', 'Add to diary')
+  await wait(700)
+
+  await clickText('a', 'Today')
+  await wait(600)
+  body = await text()
+  if (!body.includes('Chicken breast')) throw new Error('entry not on Today')
+  if (!body.includes('1865 kcal left')) throw new Error(`kcal ring unit wrong. Saw: ${body.slice(0, 600)}`)
+  step('the logged food shows on Today, with the rings counting down')
+  await shot('today')
+
+  // --- A meal of three foods, logged in one tap ---
+  await clickText('a', 'Foods')
+  await wait(400)
+  await clickText('button', 'Add food')
+  await wait(400)
+  await fill('Name', 'Semi-skimmed milk')
+  await fill('kcal', '47')
+  await fill('Protein', '3,5')
+  await fill('Carbs', '4,8')
+  await fill('Fat', '1,6')
+  await clickText('.sheet button', 'Save')
+  await wait(600)
+
+  await clickText('a', 'Meals')
+  await wait(400)
+  await clickText('button', 'New meal')
+  await wait(500)
+  await fill('Name', 'Breakfast')
+  for (const food of ['Oats', 'Semi-skimmed milk', 'Chicken breast']) {
+    await clickText('button', 'From foods')
+    await wait(400)
+    await clickText('.sheet button', food)
+    await wait(400)
+  }
+  await wait(300)
+  body = await text()
+  // Oats and milk come in at 100 g; chicken at 173 g, the amount it was last
+  // logged with. 382.1 + 47 + 285.45 = 714.55 kcal over 373 g.
+  if (!body.includes('715')) throw new Error(`meal totals wrong. Saw: ${body.slice(0, 700)}`)
+  if (!body.includes('373.0 g total')) throw new Error(`meal weight wrong. Saw: ${body.slice(0, 700)}`)
+  step('a meal of three foods totals correctly', '715 kcal / 373 g')
+  await shot('meal-builder')
+
+  await clickText('button', 'Save')
+  await wait(700)
+  if (!(await text()).includes('Breakfast')) throw new Error('meal not listed')
+  step('the meal saves and lists')
+
+  await clickText('button', 'Breakfast')
+  await wait(500)
+  await clickText('.sheet button', 'Log meal')
+  await wait(800)
+  await clickText('a', 'Today')
+  await wait(700)
+  body = await text()
+  if (!body.includes('Breakfast') || !body.includes('373.0 g')) {
+    throw new Error(`logged meal missing from Today. Saw: ${body.slice(0, 900)}`)
+  }
+  step('the meal logs in one tap and appears on Today')
+  await shot('today-with-meal')
+
+  // --- A past day stays its own day ---
+  await clickText('button[aria-label="Previous day"]', '')
+  await wait(500)
+  body = await text()
+  if (!body.includes('Yesterday')) throw new Error('the date arrow did not move back')
+  if (body.includes('Breakfast')) throw new Error("today's entries leaked into yesterday")
+  step('stepping back a day shows that day, empty')
+
+  await clickText('button', 'Add food')
+  await wait(500)
+  await clickText('.sheet button', 'Oats')
+  await wait(450)
+  await fill('Amount', '60')
+  await clickText('.sheet button', 'Add to diary')
+  await wait(700)
+  if (!(await text()).includes('Oats')) throw new Error('past-date entry not shown')
+  step('logging on a past date works')
+
+  await clickText('button[aria-label="Next day"]', '')
+  await wait(500)
+  body = await text()
+  if (body.includes('Oats')) throw new Error('the past-date entry leaked into today')
+  if (!body.includes('Breakfast')) throw new Error("today's own entries went missing")
+  step('the past-date entry shows only on that date')
+
+  // --- History ---
+  await clickText('a', 'History')
+  await wait(800)
+  body = await text()
+  if (!/daily average/i.test(body)) throw new Error('history did not render')
+  step('history renders', body.match(/Over \d+ logged days? of \d+\./)?.[0] ?? '')
+  await shot('history-kcal')
+  await clickText('button', 'Macros')
+  await wait(500)
+  await shot('history-macros')
+  await clickText('button', '30 days')
+  await wait(600)
+  step('history switches between periods and views')
+
+  // --- Settings ---
+  await clickText('a', 'Today')
+  await wait(500)
+  await clickText('a[aria-label="Settings"]', '')
+  await wait(600)
+  if (!/stored only on this device/i.test(await text())) throw new Error('storage note missing')
+  step('settings shows the targets and what happens to the data')
+  await shot('settings')
+
+  // --- Offline: the whole point of the service worker ---
+  await page.goto(URL_UNDER_TEST, { waitUntil: 'networkidle2' })
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await wait(1500)
+
+  const cachedWasm = await page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      const keys = await cache.keys()
+      if (keys.some((request) => request.url.endsWith('.wasm'))) return true
+    }
+    return false
+  })
+  if (!cachedWasm) throw new Error("the scanner's WASM is not in the cache")
+  step("the scanner's WASM is precached")
+
+  await page.setOfflineMode(true)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await wait(1500)
+  body = await text()
+  if (!body.includes('Today')) throw new Error(`the app did not load offline. Saw: ${body.slice(0, 300)}`)
+  if (!body.includes('Breakfast')) throw new Error('the diary did not survive going offline')
+  step('the app loads and shows the diary with the network off')
+  await shot('offline')
+  await page.setOfflineMode(false)
+} catch (error) {
+  problems.push(`FAILED: ${error.message}`)
+  await shot('failure')
+}
+
+await browser.close()
+
+console.log('\nSteps')
+console.log(steps.join('\n'))
+console.log('\nProblems')
+console.log(problems.length ? problems.map((p) => `  ${p}`).join('\n') : '  none')
+console.log(`\nScreenshots in ${SHOTS}/`)
+process.exit(problems.length ? 1 : 0)

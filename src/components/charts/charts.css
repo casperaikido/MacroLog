@@ -1,0 +1,177 @@
+/* ---------- Shared ---------- */
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* ---------- Pie ---------- */
+
+.pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.pie__svg {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+
+.pie__slice-label {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #0b0b0c;
+}
+
+.pie__total {
+  font-size: 26px;
+  font-weight: 650;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pie__total-label {
+  font-size: 11px;
+  fill: var(--text-faint);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pie__legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.pie__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+}
+
+.pie__legend-name {
+  flex: 1;
+}
+
+.pie__legend .num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pie__legend .num:last-child {
+  width: 44px;
+  text-align: right;
+}
+
+/* ---------- Rings ---------- */
+
+.rings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap-sm);
+}
+
+@media (max-width: 359px) {
+  .rings { grid-template-columns: repeat(2, 1fr); gap: var(--gap); }
+}
+
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ring__svg {
+  display: block;
+  max-width: 100%;
+}
+
+.ring__value {
+  font-size: 17px;
+  font-weight: 600;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ring__note {
+  font-size: 11px;
+  color: var(--text-faint);
+  text-align: center;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.ring__note.danger { color: var(--danger); }
+
+/* ---------- Bar charts ---------- */
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-sm);
+}
+
+.chart__svg {
+  width: 100%;
+  height: 150px;
+  overflow: visible;
+}
+
+.chart__target-note {
+  text-align: right;
+}
+
+.chart__legend {
+  display: flex;
+  gap: var(--gap-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.chart__legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart__axis {
+  display: grid;
+  gap: 0;
+}
+
+.chart__day {
+  /* The bars can be 4 px wide over 30 days; the column is the tap target. */
+  min-height: 32px;
+  padding: 4px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 10px;
+  line-height: 1.2;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.chart__day:active {
+  color: var(--text);
+}
