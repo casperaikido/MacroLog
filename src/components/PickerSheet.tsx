@@ -45,7 +45,7 @@ export function PickerSheet<T extends Searchable>({
   )
 
   return (
-    <Sheet open={open} title={title} onClose={onClose}>
+    <Sheet open={open} title={title} onClose={onClose} fullHeight>
       <div className="stack">
         <input
           type="search"

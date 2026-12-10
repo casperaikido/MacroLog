@@ -7,7 +7,7 @@
 .scanner__view {
   position: relative;
   aspect-ratio: 3 / 4;
-  max-height: 58vh;
+  max-height: 58dvh;
   overflow: hidden;
   border-radius: var(--radius);
   background: #000;

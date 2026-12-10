@@ -109,6 +109,15 @@ exists. That is why the sums can be tested without a browser.
 - **kcal is calculated** from protein, carbs and fat at 4/4/9 whenever the field
   is left empty, and the form says so. The daily kcal target is always
   calculated from the gram targets the same way.
+- **Sheets are rendered into `<body>`, not into the screen that opened them.**
+  That is what keeps them, and the dimmed backdrop, above the tab bar. They are
+  placed and sized from `visualViewport` rather than `100vh`, so the iOS
+  keyboard shrinks a sheet instead of covering its button, and the main action
+  sits in a footer that never scrolls away and clears the home indicator.
+- **Each screen header is the top bar**: sticky inside the scroll area, padded
+  past the notch and backed by a blur, so content passes behind it instead of
+  under the clock. Write `-webkit-backdrop-filter` *before* `backdrop-filter`,
+  or the CSS minifier keeps only the prefixed one and Chrome drops the blur.
 - **Macro colours are fixed** — protein blue, carbs amber, fat pink — and used
   for every chart, ring, bar and label. They were checked against the dark
   background for colour-blind separation and for contrast as text.

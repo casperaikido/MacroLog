@@ -109,14 +109,49 @@ button {
 .screen {
   flex: 1;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: calc(var(--safe-top) + var(--gap-md)) calc(var(--safe-right) + var(--gap-md))
+  padding: 0 calc(var(--safe-right) + var(--gap-md))
     calc(var(--safe-bottom) + var(--tabbar-height) + var(--gap-xl))
     calc(var(--safe-left) + var(--gap-md));
 }
 
+/* Held still while a sheet is open. Sheet.tsx puts the scroll position back
+   afterwards, because switching to hidden snaps a scrolled pane to the top. */
+.screen.is-scroll-locked {
+  overflow: hidden;
+}
+
 .screen--flush {
   padding: 0;
+}
+
+/*
+ * A screen's header is a bar that stays at the top of the scroll area, padded
+ * past the notch and backed by a blur. Content passes behind it instead of
+ * sliding up under the clock and the battery, which is what the status bar
+ * being translucent would otherwise let it do.
+ */
+.screen-header,
+.today__header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-left: calc(-1 * (var(--safe-left) + var(--gap-md)));
+  margin-right: calc(-1 * (var(--safe-right) + var(--gap-md)));
+  padding: calc(var(--safe-top) + var(--gap-sm)) calc(var(--safe-right) + var(--gap-md))
+    var(--gap-sm) calc(var(--safe-left) + var(--gap-md));
+  background: rgba(11, 11, 12, 0.85);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+/* Where the blur is not available the bar goes solid instead, so the status
+   bar never has text sliding about underneath it. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .screen-header,
+  .today__header,
+  .tabbar {
+    background: var(--bg);
+  }
 }
 
 .screen-header {
